@@ -6,6 +6,11 @@ class Audio{constructor(){this.state='running';this.currentTime=0;this.sampleRat
 const ctx=vm.createContext({console,Math,Float32Array,Uint8Array,devicePixelRatio:1,innerWidth:390,innerHeight:844,document:{querySelector:s=>node((s==='canvas'||s==='#scene')?'canvas':s),querySelectorAll:()=>[],addEventListener:noop,body:node('body'),documentElement:{}},window:{AudioContext:Audio},navigator:{mediaDevices:{getUserMedia(){requested++;return new Promise(resolve=>pendingResolve=resolve)}}},addEventListener:noop,requestAnimationFrame:()=>{rafCount++},setInterval:noop,setTimeout:(f,ms)=>{timers.set(++seq,{f,ms});return seq},clearTimeout:id=>timers.delete(id)});
 const src=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];vm.runInContext(fs.readFileSync('i18n.js','utf8'),ctx);vm.runInContext(src,ctx);const run=s=>vm.runInContext(s,ctx);const tick=async()=>{await new Promise(resolve=>setImmediate(resolve))};const fire=ms=>{const entry=[...timers].find(([id,t])=>t.ms===ms);assert(entry,`timer ${ms}`);timers.delete(entry[0]);entry[1].f()};
 (async()=>{
+assert.equal(run('micAuthorized'),false);assert.equal(node('#primary').disabled,true);assert.equal(node('#secondary').disabled,true);run('playSong()');assert.equal(run('phase'),'setup');assert.equal(requested,0);
+let authorization=run('authorizeMic()');assert.equal(requested,1);assert.equal(run('permissionBusy'),true);pendingResolve({getTracks:()=>[track]});await authorization;assert.equal(run('micAuthorized'),true);assert.equal(run('stream'),undefined);assert(stopped>=1);assert.equal(node('#primary').disabled,false);
+const media=ctx.navigator.mediaDevices.getUserMedia;ctx.navigator.mediaDevices.getUserMedia=()=>Promise.reject({name:'NotAllowedError'});run('micAuthorized=false');await run('authorizeMic()');assert.equal(run('micAuthorized'),false);assert.equal(node('#primary').disabled,true);assert(run('permissionMessage').includes('網站設定'));
+ctx.navigator.mediaDevices.getUserMedia=media;run('micAuthorized=true;updateUI()');requested=0;stopped=0;
+
 const dict=run('window.P157_I18N');const keys=Object.keys(dict['zh-Hant']);for(const lang of ['en','ja']){assert.deepEqual(Object.keys(dict[lang]),keys);for(const key of keys)assert(dict[lang][key]);}
 for(const lang of ['zh-Hant','en','ja']){run(`applyLanguage('${lang}')`);assert.equal(run('document.documentElement.lang'),lang);assert.equal(node('#primary').textContent,dict[lang]['播放生日歌']);run(`phase='music';setStatus('生日快樂。好好享受這一刻。播放中，麥克風關閉。');applyLanguage('${lang}')`);assert.equal(node('#status').textContent,dict[lang]['生日快樂。好好享受這一刻。播放中，麥克風關閉。']);assert.equal(requested,0);run('phase="setup"')}
 run('applyLanguage("invalid")');assert.equal(run('language'),'zh-Hant');
@@ -39,5 +44,6 @@ console.log('PASS: ages 8,25,60,100,999 render and extinguish in sequence; celeb
 console.log('PASS: full real-frame extinction, smoke, continued animation, confetti cleanup and relight in three languages.');
 console.log('PASS: complete three-language dictionary, live state translation and invalid-language fallback; three shapes render; music never samples microphone; natural song end waits before microphone access; replay releases microphone; cancelled requests release late streams.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
