@@ -27,7 +27,17 @@ const smokeBefore=smokePasses,flameBefore=flamePasses,rafBefore=rafCount;
 run(`frame(${stamp+300})`);assert(smokePasses>smokeBefore,'smoke rendered');assert.equal(flamePasses,flameBefore,'no flame rendered after extinction');assert(rafCount>rafBefore,'animation continues');
 for(let i=0;i<200;i++)run(`frame(${stamp+500+i*50})`);assert.equal(run('confetti.length'),0,'confetti ends');run('resetFlame()');assert.equal(run('lit'),true);assert.equal(run('confetti.length'),0);
 }
+for(const age of ['8','25','60','100','999']){
+node('#age').value=age;
+run(`shape='number';birthdayAge='${age}';resetFlame();phase='listening';context=new window.AudioContext();stream={getTracks:()=>[{stop(){}}]};analyser=context.createAnalyser();analyser.fftSize=2048;analyser.getFloatTimeDomainData=v=>v.fill(.055);analyser.getByteFrequencyData=v=>v.fill(180);wave=new Float32Array(2048);bins=new Uint8Array(1024);noise=.004;last=0;`);
+let staggered=false;for(let i=0;i<80&&run('lit');i++){run(`frame(${20000+i*50})`);if(run('digitOut.some(x=>x!==null)&&digitOut.some(x=>x===null)')){staggered=true;assert.equal(run('confetti.length'),0,'no celebration before all flames are out')}}
+assert.equal(run('lit'),false);assert.equal(run('digitOut.length'),age.length);assert(run('digitOut.every(x=>x!==null)'));if(age.length>1)assert(staggered,'digits go out in sequence');assert(run('confetti.length')>0);run('resetFlame()');assert(run('digitOut.every(x=>x===null)'));
+}
+for(const bad of ['','0','-1','1.5','1000','1e2']){node('#age').value=bad;run('phase="setup";updateUI()');assert.equal(run('validAge()'),false);assert.equal(node('#primary').disabled,true)}
+node('#age').value='25';run('birthdayAge="25";resetFlame();updateUI()');assert.equal(node('#primary').disabled,false);
+console.log('PASS: ages 8,25,60,100,999 render and extinguish in sequence; celebration waits for all digits; relighting resets every wick; invalid ages cannot start.');
 console.log('PASS: full real-frame extinction, smoke, continued animation, confetti cleanup and relight in three languages.');
 console.log('PASS: complete three-language dictionary, live state translation and invalid-language fallback; three shapes render; music never samples microphone; natural song end waits before microphone access; replay releases microphone; cancelled requests release late streams.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
