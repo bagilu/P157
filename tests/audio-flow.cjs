@@ -37,10 +37,18 @@ assert.equal(run('lit'),false);assert.equal(run('digitOut.length'),age.length);a
 }
 for(const bad of ['','0','-1','1.5','1000','1e2']){node('#age').value=bad;run('phase="setup";updateUI()');assert.equal(run('validAge()'),false);assert.equal(node('#primary').disabled,true)}
 node('#age').value='25';run('birthdayAge="25";resetFlame();updateUI()');assert.equal(node('#primary').disabled,false);
+// Exercise sound-triggered lottery, not voice-age inference.
+let lottery=run('startGuess()');await tick();pendingResolve({getTracks:()=>[track],getAudioTracks:()=>[track]});await lottery;assert.equal(run('phase'),'guess-listening');run('analyser.getFloatTimeDomainData=v=>v.fill(0)');for(let i=0;i<20;i++)run('updateGuess(.05)');assert.equal(run('guessResult'),null);assert.equal(run('guessVoiced'),0);
+run('analyser.getFloatTimeDomainData=v=>v.fill(.06)');for(let i=0;i<51;i++)run('updateGuess(.05)');assert.equal(run('phase'),'guess-reveal');assert.equal(run('analyser'),null);assert.equal(run('stream'),null);assert.equal(run('lit'),true,'speech never blows out candles');fire(1400);assert.equal(run('phase'),'setup');const ageResult=run('guessResult');assert(ageResult>=18&&ageResult<=79);assert.equal(run('birthdayAge'),String(ageResult));assert.equal(node('#age').value,String(ageResult));assert.equal(run('shape'),'number');assert.equal(run('digitOut.length'),String(ageResult).length);
+lottery=run('startGuess()');await tick();pendingResolve({getTracks:()=>[track],getAudioTracks:()=>[track]});await lottery;run('analyser.getFloatTimeDomainData=v=>v.fill(0)');for(let i=0;i<410;i++)run('updateGuess(.05)');assert.equal(run('phase'),'setup','silence times out');assert.equal(run('guessResult'),null);assert.equal(run('stream'),null);
+lottery=run('startGuess()');await tick();run('cancel();phase="setup"');const stops=stopped;pendingResolve({getTracks:()=>[track],getAudioTracks:()=>[track]});await lottery;assert(stopped>stops);assert.equal(run('phase'),'setup');assert.equal(run('analyser'),null);
+const originalMedia=ctx.navigator.mediaDevices.getUserMedia;ctx.navigator.mediaDevices.getUserMedia=()=>Promise.reject({name:'NotAllowedError'});await run('startGuess()');assert.equal(run('phase'),'setup','permission denial is non-blocking');assert.equal(run('analyser'),null);ctx.navigator.mediaDevices.getUserMedia=originalMedia;
+console.log('PASS: sound triggers random age only after enough input; silence times out; cancelled and denied requests release resources; voice cannot extinguish candles during the lottery.');
 console.log('PASS: ages 8,25,60,100,999 render and extinguish in sequence; celebration waits for all digits; relighting resets every wick; invalid ages cannot start.');
 console.log('PASS: full real-frame extinction, smoke, continued animation, confetti cleanup and relight in three languages.');
 console.log('PASS: complete three-language dictionary, live state translation and invalid-language fallback; three shapes render; music never samples microphone; natural song end waits before microphone access; replay releases microphone; cancelled requests release late streams.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
