@@ -43,11 +43,15 @@ run('analyser.getFloatTimeDomainData=v=>v.fill(.06)');for(let i=0;i<51;i++)run('
 lottery=run('startGuess()');await tick();pendingResolve({getTracks:()=>[track],getAudioTracks:()=>[track]});await lottery;run('analyser.getFloatTimeDomainData=v=>v.fill(0)');for(let i=0;i<410;i++)run('updateGuess(.05)');assert.equal(run('phase'),'setup','silence times out');assert.equal(run('guessResult'),null);assert.equal(run('stream'),null);
 lottery=run('startGuess()');await tick();run('cancel();phase="setup"');const stops=stopped;pendingResolve({getTracks:()=>[track],getAudioTracks:()=>[track]});await lottery;assert(stopped>stops);assert.equal(run('phase'),'setup');assert.equal(run('analyser'),null);
 const originalMedia=ctx.navigator.mediaDevices.getUserMedia;ctx.navigator.mediaDevices.getUserMedia=()=>Promise.reject({name:'NotAllowedError'});await run('startGuess()');assert.equal(run('phase'),'setup','permission denial is non-blocking');assert.equal(run('analyser'),null);ctx.navigator.mediaDevices.getUserMedia=originalMedia;
+for(const [width,height] of [[1440,900],[1024,768],[761,600],[760,600],[390,844],[320,568]]){for(const count of [1,2,3]){const geo=run(`stageGeometry(${width},${height},true,${count})`);assert(geo.scale>0);assert(geo.x>geo.panel);assert(geo.x<width);const half=((count-1)*175/2+84)*geo.scale;assert(geo.x-half>=geo.panel);assert(geo.x+half<=width);assert(geo.y-70*geo.scale>=0);assert(geo.y+280*geo.scale<=height);assert.equal(geo.panel===0,width<=760)}}
+run('innerWidth=390;setPanel(false)');assert.equal(node('#control-panel').inert,true);run('setPanel(true)');assert.equal(node('#control-panel').inert,false);run('innerWidth=1440;setPanel(false)');assert.equal(node('#control-panel').inert,false);run('innerWidth=390;syncPanel()');assert.equal(node('#control-panel').inert,true);
+console.log('PASS: desktop/mobile candle bounds for 1–3 digits; sidebar focus isolation and reopen behavior.');
 console.log('PASS: sound triggers random age only after enough input; silence times out; cancelled and denied requests release resources; voice cannot extinguish candles during the lottery.');
 console.log('PASS: ages 8,25,60,100,999 render and extinguish in sequence; celebration waits for all digits; relighting resets every wick; invalid ages cannot start.');
 console.log('PASS: full real-frame extinction, smoke, continued animation, confetti cleanup and relight in three languages.');
 console.log('PASS: complete three-language dictionary, live state translation and invalid-language fallback; three shapes render; music never samples microphone; natural song end waits before microphone access; replay releases microphone; cancelled requests release late streams.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
